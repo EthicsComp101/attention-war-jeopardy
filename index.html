@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Attention War · Day 1 Jeopardy</title>
+<style>
+  :root{
+    --navy:#1B2A4A; --navy-2:#22314F; --paper:#F5F7FA; --teal:#1F7A8C;
+    --teal-l:#5CC4D6; --gold:#C7962E; --mut:#8A94A6;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    font-family:"Helvetica Neue",Arial,sans-serif;
+    background:var(--navy); color:#fff; min-height:100vh;
+    display:flex; flex-direction:column; align-items:center;
+    padding:18px 14px 40px;
+  }
+  header{text-align:center; margin-bottom:18px;}
+  h1{font-size:clamp(24px,4vw,40px); letter-spacing:.5px;}
+  h1 span{color:var(--teal-l);}
+  .sub{color:#9FB4C7; font-size:13px; margin-top:6px; letter-spacing:2px; text-transform:uppercase;}
+
+  .board{
+    display:grid; grid-template-columns:repeat(5,1fr); gap:9px;
+    width:100%; max-width:1150px;
+  }
+  .cat{
+    background:var(--teal); color:#fff; font-weight:700;
+    display:flex; align-items:center; justify-content:center; text-align:center;
+    padding:14px 8px; min-height:78px; border-radius:8px;
+    font-size:clamp(12px,1.3vw,16px); line-height:1.25;
+    text-transform:uppercase; letter-spacing:.5px;
+  }
+  .tile{
+    background:var(--navy-2); border:1px solid #34435F; border-radius:8px;
+    color:var(--gold); font-size:clamp(20px,2.6vw,32px); font-weight:700;
+    min-height:80px; display:flex; align-items:center; justify-content:center;
+    cursor:pointer; transition:transform .12s, background .12s;
+    font-family:Georgia,serif;
+  }
+  .tile:hover:not(.done){background:#2C3E63; transform:translateY(-2px);}
+  .tile.done{background:#151F33; color:#3A4763; cursor:default; border-color:#243352;}
+
+  .overlay{
+    position:fixed; inset:0; background:rgba(11,16,30,.97);
+    display:none; align-items:center; justify-content:center; padding:24px; z-index:50;
+  }
+  .overlay.show{display:flex;}
+  .card{max-width:1000px; width:100%; text-align:center;}
+  .card .meta{color:var(--teal-l); letter-spacing:2px; font-size:13px;
+    text-transform:uppercase; margin-bottom:22px;}
+  .clue{font-size:clamp(22px,3.4vw,42px); line-height:1.35; font-weight:600;}
+  .answer{
+    display:none; margin-top:34px; padding-top:26px; border-top:2px solid #34435F;
+    font-size:clamp(19px,2.6vw,32px); color:var(--gold); font-style:italic;
+  }
+  .answer.show{display:block;}
+  .hint{margin-top:36px; color:var(--mut); font-size:14px;}
+  .btn{
+    background:var(--teal); color:#fff; border:none; border-radius:8px;
+    padding:13px 30px; font-size:16px; font-weight:700; cursor:pointer;
+    margin:26px 8px 0; transition:.15s;
+  }
+  .btn:hover{background:#166374;}
+  .btn.ghost{background:transparent; border:1px solid #46587A; color:#C4D0DE;}
+  .btn.ghost:hover{background:#22314F;}
+
+  .scores{
+    display:flex; gap:10px; flex-wrap:wrap; justify-content:center;
+    margin-top:26px; width:100%; max-width:1150px;
+  }
+  .team{
+    background:var(--navy-2); border:1px solid #34435F; border-radius:10px;
+    padding:12px 14px; min-width:150px; flex:1; text-align:center;
+  }
+  .team input{
+    background:none; border:none; color:#fff; font-weight:700; font-size:14px;
+    text-align:center; width:100%; margin-bottom:6px; letter-spacing:.5px;
+  }
+  .team input:focus{outline:1px solid var(--teal); border-radius:4px;}
+  .pts{font-size:26px; color:var(--teal-l); font-weight:700; font-family:Georgia,serif;}
+  .team .row{display:flex; gap:5px; justify-content:center; margin-top:8px; flex-wrap:wrap;}
+  .team button{
+    background:#2C3E63; border:none; color:#C4D0DE; border-radius:5px;
+    padding:5px 9px; cursor:pointer; font-size:12px; font-weight:700;
+  }
+  .team button:hover{background:var(--teal);}
+  .tools{margin-top:22px; display:flex; gap:10px;}
+  .tools button{
+    background:transparent; border:1px solid #46587A; color:#9FB4C7;
+    padding:9px 18px; border-radius:7px; cursor:pointer; font-size:13px;
+  }
+  .tools button:hover{background:#22314F; color:#fff;}
+  @media(max-width:760px){
+    .board{grid-template-columns:repeat(3,1fr);}
+    .cat{min-height:62px;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>THE ATTENTION <span>WAR</span></h1>
+  <div class="sub">Day 1 · Jeopardy</div>
+</header>
+
+<div class="board" id="board"></div>
+
+<div class="scores" id="scores"></div>
+<div class="tools">
+  <button onclick="addTeam()">+ Add team</button>
+  <button onclick="resetBoard()">Reset board</button>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="card">
+    <div class="meta" id="meta"></div>
+    <div class="clue" id="clue"></div>
+    <div class="answer" id="answer"></div>
+    <div>
+      <button class="btn" id="revealBtn" onclick="reveal()">Reveal answer</button>
+      <button class="btn ghost" onclick="closeClue()">Back to board</button>
+    </div>
+    <div class="hint">Space = reveal · Esc = back to board</div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   GAME DATA — edit freely.
+   Clue = statement. Answer = phrased as a question.
+   ============================================================ */
+const GAME = [
+  {
+    cat: "From My Lecture",
+    clues: [
+      {v:100, c:"Those scary quotes about children being addicted were not about phones at all. They were about radio and movies, in this year.", a:"What is 1941?"},
+      {v:200, c:"This everyday phone gesture works on exactly the same principle as a slot machine lever.", a:"What is pull-to-refresh?"},
+      {v:300, c:"Roughly this many neurons are rewiring inside your brain right now.", a:"What is 86 billion?"},
+      {v:400, c:"This Greek hero had his crew tie him to the mast so he could hear the Sirens and survive.", a:"Who is Odysseus (Ulysses)?"},
+      {v:500, c:"In December 2025 Australia banned social media accounts for anyone under this age.", a:"What is 16?"}
+    ]
+  },
+  {
+    cat: "Tech History",
+    clues: [
+      {v:100, c:"The iPhone is made by this company.", a:"What is Apple?"},
+      {v:200, c:"This short-video app is owned by the Chinese company ByteDance.", a:"What is TikTok?"},
+      {v:300, c:"This search engine's name became a verb meaning “to look something up.”", a:"What is Google?"},
+      {v:400, c:"Facebook, Instagram and WhatsApp are all owned by this one company.", a:"What is Meta?"},
+      {v:500, c:"Apple released the very first iPhone in this year.", a:"What is 2007?"}
+    ]
+  },
+  {
+    cat: "Math",
+    clues: [
+      {v:100, c:"7 × 8", a:"What is 56?"},
+      {v:200, c:"The number of degrees in the three interior angles of any triangle, added together.", a:"What is 180?"},
+      {v:300, c:"15% of 200.", a:"What is 30?"},
+      {v:400, c:"The value of pi, to two decimal places.", a:"What is 3.14?"},
+      {v:500, c:"A jacket costs 200 yuan. It is discounted by 25%. This is the new price.", a:"What is 150 yuan?"}
+    ]
+  },
+  {
+    cat: "The Wider World",
+    clues: [
+      {v:100, c:"The largest ocean on Earth.", a:"What is the Pacific Ocean?"},
+      {v:200, c:"The longest river in Asia, which reaches the sea just north of Shanghai.", a:"What is the Yangtze?"},
+      {v:300, c:"The tallest mountain in the world.", a:"What is Mount Everest?"},
+      {v:400, c:"The chemical symbol Au stands for this precious metal.", a:"What is gold?"},
+      {v:500, c:"The only one of the seven ancient wonders of the world still standing today.", a:"What is the Great Pyramid of Giza?"}
+    ]
+  },
+  {
+    cat: "Big Ideas",
+    clues: [
+      {v:100, c:"“I think, therefore I am” was written by this French philosopher.", a:"Who is René Descartes?"},
+      {v:200, c:"This school of ancient philosophy taught focusing only on what is within your control.", a:"What is Stoicism?"},
+      {v:300, c:"This famous thought experiment asks whether you should pull a lever to divert a runaway train.", a:"What is the trolley problem?"},
+      {v:400, c:"This ancient Greek philosopher tutored Alexander the Great and taught that good character is built by habit.", a:"Who is Aristotle?"},
+      {v:500, c:"The moral theory that judges an action by whether it produces the greatest happiness for the greatest number.", a:"What is utilitarianism?"}
+    ]
+  }
+];
+
+/* ============================================================
+   ENGINE
+   ============================================================ */
+let current = null;
+const board = document.getElementById("board");
+const overlay = document.getElementById("overlay");
+
+function buildBoard(){
+  board.innerHTML = "";
+  GAME.forEach(col=>{
+    const c = document.createElement("div");
+    c.className = "cat"; c.textContent = col.cat;
+    board.appendChild(c);
+  });
+  for(let r=0;r<5;r++){
+    GAME.forEach((col,ci)=>{
+      const q = col.clues[r];
+      const t = document.createElement("div");
+      t.className = "tile"; t.textContent = q.v;
+      t.onclick = ()=>openClue(ci,r,t);
+      board.appendChild(t);
+    });
+  }
+}
+
+function openClue(ci,ri,tile){
+  if(tile.classList.contains("done")) return;
+  current = {tile, q:GAME[ci].clues[ri]};
+  document.getElementById("meta").textContent = GAME[ci].cat + "  ·  " + current.q.v;
+  document.getElementById("clue").textContent = current.q.c;
+  const ans = document.getElementById("answer");
+  ans.textContent = current.q.a;
+  ans.classList.remove("show");
+  document.getElementById("revealBtn").style.display = "";
+  overlay.classList.add("show");
+}
+
+function reveal(){
+  document.getElementById("answer").classList.add("show");
+  document.getElementById("revealBtn").style.display = "none";
+}
+
+function closeClue(){
+  if(current) current.tile.classList.add("done");
+  overlay.classList.remove("show");
+  current = null;
+}
+
+document.addEventListener("keydown",e=>{
+  if(!overlay.classList.contains("show")) return;
+  if(e.code === "Space"){ e.preventDefault(); reveal(); }
+  if(e.code === "Escape"){ closeClue(); }
+});
+
+/* ---------- scoring (in-memory only) ---------- */
+let teams = [{name:"Team 1",pts:0},{name:"Team 2",pts:0},{name:"Team 3",pts:0},{name:"Team 4",pts:0}];
+
+function renderScores(){
+  const box = document.getElementById("scores");
+  box.innerHTML = "";
+  teams.forEach((t,i)=>{
+    const d = document.createElement("div");
+    d.className = "team";
+    d.innerHTML =
+      '<input value="'+t.name+'" onchange="teams['+i+'].name=this.value">' +
+      '<div class="pts">'+t.pts+'</div>' +
+      '<div class="row">' +
+        '<button onclick="score('+i+',100)">+100</button>' +
+        '<button onclick="score('+i+',200)">+200</button>' +
+        '<button onclick="score('+i+',300)">+300</button>' +
+      '</div>' +
+      '<div class="row">' +
+        '<button onclick="score('+i+',-100)">-100</button>' +
+        '<button onclick="score('+i+',500)">+500</button>' +
+        '<button onclick="teams.splice('+i+',1);renderScores()">×</button>' +
+      '</div>';
+    box.appendChild(d);
+  });
+}
+function score(i,v){ teams[i].pts += v; renderScores(); }
+function addTeam(){ teams.push({name:"Team "+(teams.length+1),pts:0}); renderScores(); }
+function resetBoard(){
+  document.querySelectorAll(".tile").forEach(t=>t.classList.remove("done"));
+  teams.forEach(t=>t.pts=0); renderScores();
+}
+
+buildBoard();
+renderScores();
+</script>
+</body>
+</html>
