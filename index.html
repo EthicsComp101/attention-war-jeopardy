@@ -66,6 +66,34 @@
   .btn.ghost{background:transparent; border:1px solid #46587A; color:#C4D0DE;}
   .btn.ghost:hover{background:#22314F;}
 
+  .award{margin-top:30px; padding-top:24px; border-top:1px solid #2C3E63;}
+  .award-label{color:#9FB4C7; font-size:12px; text-transform:uppercase; letter-spacing:1.5px; margin-bottom:14px;}
+  .award-teams{display:flex; gap:14px; flex-wrap:wrap; justify-content:center;}
+  .award-team{display:flex; align-items:center; gap:6px; background:var(--navy-2); border:1px solid #34435F; border-radius:8px; padding:6px 8px;}
+  .award-team .name{font-size:13px; font-weight:700; color:#C4D0DE; padding:0 4px;}
+  .award-team button{
+    background:transparent; border:1px solid #46587A; color:#C4D0DE; border-radius:6px;
+    padding:7px 12px; font-size:15px; font-weight:700; cursor:pointer;
+  }
+  .award-team button.minus:hover{background:#6b2b2b; border-color:#8a3a3a;}
+  .award-team button.plus:hover{background:var(--teal); border-color:var(--teal);}
+  .award-team button:disabled{opacity:.35; cursor:default;}
+  .award-team button:disabled:hover{background:transparent; border-color:#46587A;}
+  .award-team.out{opacity:.55;}
+
+  .leaderboard{
+    width:100%; max-width:1150px; margin-top:22px;
+    background:var(--navy-2); border:1px solid #34435F; border-radius:10px; padding:16px 18px;
+  }
+  .lead-row{display:flex; align-items:center; gap:10px; margin-bottom:9px;}
+  .lead-row:last-child{margin-bottom:0;}
+  .lead-name{width:110px; flex-shrink:0; font-weight:700; font-size:13px; text-align:right; color:#C4D0DE; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .lead-track{flex:1; background:#151F33; border-radius:6px; height:20px; overflow:hidden; border:1px solid #243352;}
+  .lead-bar{height:100%; background:linear-gradient(90deg,var(--teal),var(--teal-l)); border-radius:5px; transition:width .35s ease;}
+  .lead-bar.top{background:linear-gradient(90deg,var(--gold),#F0C868);}
+  .lead-pts{width:64px; flex-shrink:0; font-size:13px; color:var(--gold); font-weight:700; font-family:Georgia,serif;}
+  .lead-caption{text-align:center; margin-top:12px; color:var(--teal-l); font-size:14px; font-weight:700; letter-spacing:.3px;}
+
   .scores{
     display:flex; gap:10px; flex-wrap:wrap; justify-content:center;
     margin-top:26px; width:100%; max-width:1150px;
@@ -106,6 +134,10 @@
 </header>
 
 <div class="board" id="board"></div>
+<div class="hint" style="margin-top:10px;">Right-click a square to reset just that one</div>
+
+<div class="leaderboard" id="leaderboard"></div>
+<div class="lead-caption" id="leadCaption"></div>
 
 <div class="scores" id="scores"></div>
 <div class="tools">
@@ -123,6 +155,10 @@
       <button class="btn ghost" onclick="closeClue()">Back to board</button>
     </div>
     <div class="hint">Space = reveal · Esc = back to board</div>
+    <div class="award">
+      <div class="award-label">Award / deduct these points:</div>
+      <div class="award-teams" id="awardTeams"></div>
+    </div>
   </div>
 </div>
 
@@ -133,11 +169,11 @@
    ============================================================ */
 const GAME = [
   {
-    cat: "From My Lecture",
+    cat: "Technology and Addiction",
     clues: [
       {v:100, c:"Those scary quotes about children being addicted were not about phones at all. They were about radio and movies, in this year.", a:"What is 1941?"},
       {v:200, c:"This everyday phone gesture works on exactly the same principle as a slot machine lever.", a:"What is pull-to-refresh?"},
-      {v:300, c:"Roughly this many neurons are rewiring inside your brain right now.", a:"What is 86 billion?"},
+      {v:300, c:"The chemical that causes pleasure and is the cause of addiction.", a:"What is dopamine?"},
       {v:400, c:"This Greek hero had his crew tie him to the mast so he could hear the Sirens and survive.", a:"Who is Odysseus (Ulysses)?"},
       {v:500, c:"In December 2025 Australia banned social media accounts for anyone under this age.", a:"What is 16?"}
     ]
@@ -153,13 +189,13 @@ const GAME = [
     ]
   },
   {
-    cat: "Math",
+    cat: "How AI Thinks",
     clues: [
-      {v:100, c:"7 × 8", a:"What is 56?"},
-      {v:200, c:"The number of degrees in the three interior angles of any triangle, added together.", a:"What is 180?"},
-      {v:300, c:"15% of 200.", a:"What is 30?"},
-      {v:400, c:"The value of pi, to two decimal places.", a:"What is 3.14?"},
-      {v:500, c:"A jacket costs 200 yuan. It is discounted by 25%. This is the new price.", a:"What is 150 yuan?"}
+      {v:100, c:"At each step, a large language model generates text by predicting this — one piece at a time.", a:"What is the next word (token)?"},
+      {v:200, c:"This term describes an AI confidently stating a false or made-up fact as if it were true.", a:"What is a hallucination?"},
+      {v:300, c:"Vague or detailed versions of this can produce vastly different quality responses from an AI.", a:"What is a prompt?"},
+      {v:400, c:"This generation setting controls how random or creative a model's word choices are — turn it up, and hallucinations get more likely.", a:"What is temperature?"},
+      {v:500, c:"This technique reduces hallucination by letting a model pull in real documents or search results at the moment you ask a question, instead of relying only on what it memorized during training.", a:"What is RAG (Retrieval-Augmented Generation)?"}
     ]
   },
   {
@@ -173,13 +209,13 @@ const GAME = [
     ]
   },
   {
-    cat: "Big Ideas",
+    cat: "Current Events",
     clues: [
-      {v:100, c:"“I think, therefore I am” was written by this French philosopher.", a:"Who is René Descartes?"},
-      {v:200, c:"This school of ancient philosophy taught focusing only on what is within your control.", a:"What is Stoicism?"},
-      {v:300, c:"This famous thought experiment asks whether you should pull a lever to divert a runaway train.", a:"What is the trolley problem?"},
-      {v:400, c:"This ancient Greek philosopher tutored Alexander the Great and taught that good character is built by habit.", a:"Who is Aristotle?"},
-      {v:500, c:"The moral theory that judges an action by whether it produces the greatest happiness for the greatest number.", a:"What is utilitarianism?"}
+      {v:100, c:"These two countries played each other in the 2026 FIFA World Cup Final, held on July 19.", a:"What are Spain and Argentina?"},
+      {v:200, c:"This Christopher Nolan film, starring Matt Damon, Zendaya, Tom Holland, and Robert Pattinson, retells the ancient Greek epic about a hero's decade-long journey home.", a:"What is The Odyssey?"},
+      {v:300, c:"In July 2026, OpenAI launched this new model family, released in three sizes nicknamed Luna, Terra, and Sol.", a:"What is GPT-5.6?"},
+      {v:400, c:"In May 2026, a jury dismissed this billionaire's lawsuit accusing OpenAI's leadership of abandoning its nonprofit mission — he says he'll appeal.", a:"Who is Elon Musk?"},
+      {v:500, c:"The World AI Conference is currently being held in this city.", a:"What is Shanghai?"}
     ]
   }
 ];
@@ -204,6 +240,7 @@ function buildBoard(){
       const t = document.createElement("div");
       t.className = "tile"; t.textContent = q.v;
       t.onclick = ()=>openClue(ci,r,t);
+      t.oncontextmenu = (e)=>{ e.preventDefault(); t.classList.remove("done"); };
       board.appendChild(t);
     });
   }
@@ -211,14 +248,62 @@ function buildBoard(){
 
 function openClue(ci,ri,tile){
   if(tile.classList.contains("done")) return;
-  current = {tile, q:GAME[ci].clues[ri]};
+  current = {tile, q:GAME[ci].clues[ri], wrong:new Set()};
   document.getElementById("meta").textContent = GAME[ci].cat + "  ·  " + current.q.v;
   document.getElementById("clue").textContent = current.q.c;
   const ans = document.getElementById("answer");
   ans.textContent = current.q.a;
   ans.classList.remove("show");
   document.getElementById("revealBtn").style.display = "";
+  renderAwardTeams();
   overlay.classList.add("show");
+}
+
+function renderAwardTeams(){
+  const box = document.getElementById("awardTeams");
+  box.innerHTML = "";
+  teams.forEach((t,i)=>{
+    const grp = document.createElement("div");
+    grp.className = "award-team";
+    const isOut = current && current.wrong.has(i);
+    if(isOut) grp.classList.add("out");
+
+    const minus = document.createElement("button");
+    minus.className = "minus"; minus.textContent = "−";
+    minus.disabled = isOut;
+    minus.onclick = ()=>awardPoints(i,-1);
+
+    const name = document.createElement("span");
+    name.className = "name"; name.textContent = t.name;
+
+    const plus = document.createElement("button");
+    plus.className = "plus"; plus.textContent = "+";
+    plus.disabled = isOut;
+    plus.onclick = ()=>awardPoints(i,1);
+
+    grp.appendChild(minus); grp.appendChild(name); grp.appendChild(plus);
+    box.appendChild(grp);
+  });
+}
+
+function awardPoints(i,sign){
+  if(!current || current.wrong.has(i)) return;
+  if(sign === 1){
+    teams[i].pts += current.q.v;
+    renderScores();
+    closeClue();
+    return;
+  }
+  // wrong answer: subtract, but leave the clue open for another team to try —
+  // only close once every team has had a shot and missed it
+  teams[i].pts -= current.q.v;
+  current.wrong.add(i);
+  renderScores();
+  if(current.wrong.size >= teams.length){
+    closeClue();
+  } else {
+    renderAwardTeams();
+  }
 }
 
 function reveal(){
@@ -239,7 +324,7 @@ document.addEventListener("keydown",e=>{
 });
 
 /* ---------- scoring (in-memory only) ---------- */
-let teams = [{name:"Team 1",pts:0},{name:"Team 2",pts:0},{name:"Team 3",pts:0},{name:"Team 4",pts:0}];
+let teams = [{name:"Team 1",pts:0},{name:"Team 2",pts:0},{name:"Team 3",pts:0}];
 
 function renderScores(){
   const box = document.getElementById("scores");
@@ -248,26 +333,70 @@ function renderScores(){
     const d = document.createElement("div");
     d.className = "team";
     d.innerHTML =
-      '<input value="'+t.name+'" onchange="teams['+i+'].name=this.value">' +
+      '<input value="'+t.name+'" onchange="teams['+i+'].name=this.value;renderLeaderboard()">' +
       '<div class="pts">'+t.pts+'</div>' +
       '<div class="row">' +
         '<button onclick="score('+i+',100)">+100</button>' +
-        '<button onclick="score('+i+',200)">+200</button>' +
-        '<button onclick="score('+i+',300)">+300</button>' +
+        '<button onclick="score('+i+',-100)">-100</button>' +
       '</div>' +
       '<div class="row">' +
-        '<button onclick="score('+i+',-100)">-100</button>' +
-        '<button onclick="score('+i+',500)">+500</button>' +
-        '<button onclick="teams.splice('+i+',1);renderScores()">×</button>' +
+        '<button onclick="teams.splice('+i+',1);renderScores()">Remove team</button>' +
       '</div>';
     box.appendChild(d);
   });
+  renderLeaderboard();
 }
 function score(i,v){ teams[i].pts += v; renderScores(); }
 function addTeam(){ teams.push({name:"Team "+(teams.length+1),pts:0}); renderScores(); }
 function resetBoard(){
   document.querySelectorAll(".tile").forEach(t=>t.classList.remove("done"));
   teams.forEach(t=>t.pts=0); renderScores();
+}
+
+/* ---------- leaderboard ---------- */
+function renderLeaderboard(){
+  const box = document.getElementById("leaderboard");
+  const cap = document.getElementById("leadCaption");
+  box.innerHTML = "";
+  if(teams.length === 0){ cap.textContent = ""; return; }
+
+  const pts = teams.map(t=>t.pts);
+  const max = Math.max(...pts);
+  const min = Math.min(0, ...pts);
+  const range = (max - min) || 1;
+
+  teams.forEach(t=>{
+    const isTop = t.pts === max;
+    const w = Math.max(4, ((t.pts - min) / range) * 100);
+    const row = document.createElement("div");
+    row.className = "lead-row";
+    const name = document.createElement("div");
+    name.className = "lead-name"; name.textContent = t.name;
+    const track = document.createElement("div");
+    track.className = "lead-track";
+    const bar = document.createElement("div");
+    bar.className = "lead-bar" + (isTop && max > 0 ? " top" : "");
+    bar.style.width = w + "%";
+    track.appendChild(bar);
+    const ptsEl = document.createElement("div");
+    ptsEl.className = "lead-pts";
+    ptsEl.textContent = t.pts + (isTop && max > 0 ? " 👑" : "");
+    row.appendChild(name); row.appendChild(track); row.appendChild(ptsEl);
+    box.appendChild(row);
+  });
+
+  const sorted = [...pts].sort((a,b)=>b-a);
+  if(max <= 0 && sorted.every(p=>p === sorted[0])){
+    cap.textContent = "It's anyone's game — 0 points on the board!";
+  } else {
+    const leaders = teams.filter(t=>t.pts === max);
+    if(leaders.length > 1){
+      cap.textContent = leaders.map(t=>t.name).join(" & ") + " are tied for the lead!";
+    } else {
+      const margin = sorted[0] - sorted[1];
+      cap.textContent = leaders[0].name + " leads by " + margin + (margin === 1 ? " point!" : " points!");
+    }
+  }
 }
 
 buildBoard();
